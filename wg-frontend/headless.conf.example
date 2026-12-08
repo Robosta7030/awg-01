@@ -1,0 +1,84 @@
+#===============================================================================
+# Example headless config for wg-headless.sh
+#
+# Format: KEY=VALUE  (comments and blank lines ignored)
+#
+# Copy this to e.g. /etc/wireguard/headless.conf and adjust values.
+#
+# Environment variables (WG_* prefixed) override this file;
+# command-line flags override both.
+#===============================================================================
+
+# Which command to run: install | uninstall | client | server | interactive
+command=install
+
+#--- Install options ----------------------------------------------------------
+
+# Public IP or hostname for client configs (auto-detected if omitted)
+endpoint=
+
+# Public network interface (auto-detected if omitted)
+public_interface=
+
+# WireGuard interface name (default: wg0)
+wg_interface=wg0
+
+# Server WireGuard addresses
+server_ipv4=10.66.66.1
+server_ipv6=fd42:42:42::1
+
+# Client IP versions (y/n)
+client_ipv4=y
+client_ipv6=y
+
+# WireGuard UDP port (or set port_random=1)
+port=51820
+port_random=0
+
+# DNS provider: cloudflare, quad9, quad9-unfiltered, google, opendns, adguard, custom
+dns=cloudflare
+# Custom DNS (implies --dns custom):
+# dns_primary=10.0.0.53
+# dns_secondary=
+
+# Access policy
+route_internet=y
+client_to_client=n
+
+# Local networks clients can reach through the VPN (comma-separated CIDRs)
+local_networks=
+
+# AllowedIPs for generated clients (default derived from policy above)
+allowed_ips=
+
+# WireGuard MTU (576-65535)
+mtu=
+
+# Initial client
+client=client1
+output=
+# no_client=0   # set to 1 to skip initial client creation
+
+# Run the interactive wizard instead of headless install
+interactive=0
+
+#--- Client add options -------------------------------------------------------
+
+# client_ipv4_addr=     # --ipv4 for 'client add'
+# client_ipv6_addr=     # --ipv6 for 'client add'
+# client_output=        # --output for 'client add'
+
+#--- Client revoke / uninstall ------------------------------------------------
+
+# force=0        # set to 1 to skip confirmation (uninstall / revoke)
+# remove=        # set to y to skip uninstall confirmation
+
+#--- Output formatting --------------------------------------------------------
+
+# output_format=table   # table or json
+# log_file=wireguard-install.log
+# no_color=0
+# dry_run=0             # set to 1 to preview without executing
+# force=0
+# verbose=0
+# idle_timeout=0        # seconds; 0 = disabled
