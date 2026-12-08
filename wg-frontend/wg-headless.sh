@@ -90,6 +90,10 @@ REMOVE="${WG_REMOVE:-}"
 # Output format for list / status.
 FORMAT="${WG_FORMAT:-}"
 
+# Track which variables were set by CLI flags (highest priority).
+declare -A CLI_SET
+cli_set() { CLI_SET["$1"]=1; }
+
 # Colors (mirror wireguard-install.sh behavior).
 if [[ -t 1 ]] || [[ ${FORCE_COLOR:-0} == "1" ]]; then
     COLOR_RESET='\033[0m'
@@ -252,6 +256,12 @@ load_config() {
             key=CLIENT_NAME
         fi
 
+        # Don't override values set by CLI flags (highest priority).
+        if [[ -n ${CLI_SET[$key]:-} ]]; then
+            log_debug "Config key $key skipped (set via CLI)."
+            continue
+        fi
+
         # Only set known keys; ignore unknown ones gracefully.
         case "$key" in
             ENDPOINT|PUBLIC_INTERFACE|WG_INTERFACE|SERVER_IPV4|SERVER_IPV6 \
@@ -285,31 +295,38 @@ parse_args() {
             --config)
                 [[ -z ${2:-} ]] && log_fatal "--config requires an argument"
                 CONFIG_FILE="$2"
+                cli_set CONFIG_FILE
                 shift 2
                 ;;
             --dry-run)
                 DRY_RUN=1
+                cli_set DRY_RUN
                 shift
                 ;;
             --force)
                 FORCE=1
+                cli_set FORCE
                 shift
                 ;;
             --verbose)
                 VERBOSE=1
+                cli_set VERBOSE
                 shift
                 ;;
             --log)
                 [[ -z ${2:-} ]] && log_fatal "--log requires an argument"
                 LOG_FILE="$2"
+                cli_set LOG_FILE
                 shift 2
                 ;;
             --no-log)
                 LOG_FILE=""
+                cli_set LOG_FILE
                 shift
                 ;;
             --no-color)
                 NO_COLOR=1
+                cli_set NO_COLOR
                 shift
                 ;;
             --format)
@@ -318,12 +335,14 @@ parse_args() {
                     table|json) OUTPUT_FORMAT="$2" ;;
                     *) log_fatal "Invalid output format: $2. Use 'table' or 'json'." ;;
                 esac
+                cli_set OUTPUT_FORMAT
                 shift 2
                 ;;
             --idle-timeout)
                 [[ -z ${2:-} ]] && log_fatal "--idle-timeout requires an argument"
                 [[ $2 =~ ^[0-9]+$ ]] || log_fatal "Invalid idle-timeout: $2 (must be a number)"
                 IDLE_TIMEOUT="$2"
+                cli_set IDLE_TIMEOUT
                 shift 2
                 ;;
             -h|--help)
@@ -336,52 +355,52 @@ parse_args() {
                 local opt="$1"
                 [[ -z ${2:-} ]] && log_fatal "$opt requires an argument"
                 case "$opt" in
-                    --endpoint) ENDPOINT="$2" ;;
-                    --public-interface) PUBLIC_INTERFACE="$2" ;;
-                    --wg-interface) WG_INTERFACE="$2" ;;
-                    --server-ipv4) SERVER_IPV4="$2" ;;
-                    --server-ipv6) SERVER_IPV6="$2" ;;
-                    --dns-primary) DNS_PRIMARY="$2" ;;
-                    --dns-secondary) DNS_SECONDARY="$2" ;;
-                    --port) PORT="$2" ;;
-                    --dns) DNS="$2" ;;
-                    --allowed-ips) ALLOWED_IPS="$2" ;;
-                    --mtu) MTU="$2" ;;
-                    --client) CLIENT_NAME="$2" ;;
-                    --output) CLIENT_OUTPUT="$2" ;;
-                    --local-network) LOCAL_NETWORKS="${LOCAL_NETWORKS:+$LOCAL_NETWORKS,}$2" ;;
+                    --endpoint) ENDPOINT="$2"; cli_set ENDPOINT ;;
+                    --public-interface) PUBLIC_INTERFACE="$2"; cli_set PUBLIC_INTERFACE ;;
+                    --wg-interface) WG_INTERFACE="$2"; cli_set WG_INTERFACE ;;
+                    --server-ipv4) SERVER_IPV4="$2"; cli_set SERVER_IPV4 ;;
+                    --server-ipv6) SERVER_IPV6="$2"; cli_set SERVER_IPV6 ;;
+                    --dns-primary) DNS_PRIMARY="$2"; cli_set DNS_PRIMARY ;;
+                    --dns-secondary) DNS_SECONDARY="$2"; cli_set DNS_SECONDARY ;;
+                    --port) PORT="$2"; cli_set PORT ;;
+                    --dns) DNS="$2"; cli_set DNS ;;
+                    --allowed-ips) ALLOWED_IPS="$2"; cli_set ALLOWED_IPS ;;
+                    --mtu) MTU="$2"; cli_set MTU ;;
+                    --client) CLIENT_NAME="$2"; cli_set CLIENT_NAME ;;
+                    --output) CLIENT_OUTPUT="$2"; cli_set CLIENT_OUTPUT ;;
+                    --local-network) LOCAL_NETWORKS="${LOCAL_NETWORKS:+$LOCAL_NETWORKS,}$2"; cli_set LOCAL_NETWORKS ;;
                 esac
                 shift 2
                 ;;
-            --client-ipv4) CLIENT_IPV4=y; shift ;;
-            --no-client-ipv4) CLIENT_IPV4=n; shift ;;
-            --client-ipv6) CLIENT_IPV6=y; shift ;;
-            --no-client-ipv6) CLIENT_IPV6=n; shift ;;
-            --port-random) PORT_RANDOM=1; shift ;;
+            --client-ipv4) CLIENT_IPV4=y; cli_set CLIENT_IPV4; shift ;;
+            --no-client-ipv4) CLIENT_IPV4=n; cli_set CLIENT_IPV4; shift ;;
+            --client-ipv6) CLIENT_IPV6=y; cli_set CLIENT_IPV6; shift ;;
+            --no-client-ipv6) CLIENT_IPV6=n; cli_set CLIENT_IPV6; shift ;;
+            --port-random) PORT_RANDOM=1; cli_set PORT_RANDOM; shift ;;
             --route-internet|--no-route-internet|--client-to-client|--no-client-to-client \
             |--no-client|--interactive)
                 # Boolean flag; optionally consume a trailing y/n value.
                 case "$1" in
-                    --route-internet) ROUTE_INTERNET=y ;;
-                    --no-route-internet) ROUTE_INTERNET=n ;;
-                    --client-to-client) CLIENT_TO_CLIENT=y ;;
-                    --no-client-to-client) CLIENT_TO_CLIENT=n ;;
-                    --no-client) NO_CLIENT=1 ;;
-                    --interactive) INTERACTIVE=1 ;;
+                    --route-internet) ROUTE_INTERNET=y; cli_set ROUTE_INTERNET ;;
+                    --no-route-internet) ROUTE_INTERNET=n; cli_set ROUTE_INTERNET ;;
+                    --client-to-client) CLIENT_TO_CLIENT=y; cli_set CLIENT_TO_CLIENT ;;
+                    --no-client-to-client) CLIENT_TO_CLIENT=n; cli_set CLIENT_TO_CLIENT ;;
+                    --no-client) NO_CLIENT=1; cli_set NO_CLIENT ;;
+                    --interactive) INTERACTIVE=1; cli_set INTERACTIVE ;;
                 esac
                 if [[ $# -gt 1 && ( $2 == "y" || $2 == "n" ) ]]; then
                     case "$1" in
-                        --route-internet|--no-route-internet) ROUTE_INTERNET="$2" ;;
-                        --client-to-client|--no-client-to-client) CLIENT_TO_CLIENT="$2" ;;
+                        --route-internet|--no-route-internet) ROUTE_INTERNET="$2"; cli_set ROUTE_INTERNET ;;
+                        --client-to-client|--no-client-to-client) CLIENT_TO_CLIENT="$2"; cli_set CLIENT_TO_CLIENT ;;
                     esac
                     shift
                 fi
                 shift
                 ;;
             install|uninstall|client|server|interactive)
-                cmd="$1"; shift ;;
+                cmd="$1"; cli_set COMMAND; shift ;;
             add|list|revoke|status)
-                client_subcmd="$1"; shift ;;
+                client_subcmd="$1"; cli_set CLIENT_SUBCOMMAND; shift ;;
             --ipv4|--ipv6)
                 [[ -z ${2:-} ]] && log_fatal "$1 requires an argument"
                 case "$1" in
@@ -404,6 +423,7 @@ parse_args() {
             add|revoke)
                 if [[ $pi -lt ${#positional[@]} && -z $CLIENT_NAME ]]; then
                     CLIENT_NAME="${positional[$pi]}"
+                    cli_set CLIENT_NAME
                     ((pi++)) || true
                 fi
                 ;;
@@ -465,6 +485,11 @@ apply_env_overrides() {
         internal_var="${mapping##*:}"
         value="${!env_var:-}"
         if [[ -n $value ]]; then
+            # Don't override values set by CLI flags (highest priority).
+            if [[ -n ${CLI_SET[$internal_var]:-} ]]; then
+                log_debug "Env override $internal_var skipped (set via CLI)."
+                continue
+            fi
             eval "${internal_var}=\${value}"
             log_debug "Env override: $internal_var=$value (from $env_var)"
         fi
